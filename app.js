@@ -283,7 +283,7 @@
       .replace(/</g, '<')
       .replace(/>/g, '>')
       .replace(/"/g, '"')
-      .replace(/'/g, ''');
+      .replace(/'/g, '&#39;');
   };
 
   let toastTimer = null;
