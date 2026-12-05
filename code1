@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Winter Europe 2027 — Krakow, Zakopane & Budapest</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- LZ-String for zero-backend URL sharing -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
+</head>
+<body>
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Top Navigation & Sharing Toolbar -->
+  <header class="app-header no-print">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-icon">
+          <i data-lucide="snowflake"></i>
+        </div>
+        <span>Trip Planner</span>
+      </div>
+
+      <div class="header-actions">
+        <button id="btn-share-link" class="btn btn-primary" title="Copy a URL containing your entire trip to share with others">
+          <i data-lucide="share-2"></i>
+          <span>Copy Share Link</span>
+        </button>
+        <button id="btn-export-json" class="btn btn-secondary" title="Download trip backup as JSON">
+          <i data-lucide="download"></i>
+          <span class="hide-mobile">Export</span>
+        </button>
+        <label for="input-import-json" class="btn btn-secondary" title="Load trip from JSON file">
+          <i data-lucide="upload"></i>
+          <span class="hide-mobile">Import</span>
+          <input type="file" id="input-import-json" accept=".json" hidden />
+        </label>
+        <button id="btn-print" class="btn btn-secondary" title="Print or Save as PDF">
+          <i data-lucide="printer"></i>
+          <span class="hide-mobile">Print</span>
+        </button>
+        <button id="btn-reset" class="btn btn-ghost" title="Reset to default trip">
+          <i data-lucide="rotate-ccw"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Shared Link Banner -->
+    <div id="shared-banner" class="shared-banner hidden no-print">
+      <div class="shared-banner-text">
+        <i data-lucide="sparkles"></i>
+        <span>You are viewing a shared itinerary. Any edits you make are saved locally—click <strong>Copy Share Link</strong> to send updates back!</span>
+      </div>
+      <button id="btn-dismiss-banner" class="btn-icon" aria-label="Dismiss banner">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+
+    <!-- Trip Hero / Metadata Card -->
+    <section class="trip-hero card">
+      <div class="trip-hero-top">
+        <div class="trip-title-group">
+          <span class="badge badge-lavender" id="trip-dates-display">23 Jan – 29 Jan 2027</span>
+          <h1 id="trip-title-display" class="trip-title">Zakopane Ski, Krakow & Budapest</h1>
+          <p id="trip-subtitle-display" class="trip-subtitle">EMA → Krakow → Zakopane → Krakow → Budapest → EMA</p>
+        </div>
+        <button id="btn-edit-trip" class="btn btn-secondary no-print">
+          <i data-lucide="pencil"></i>
+          <span>Edit Trip Info</span>
+        </button>
+      </div>
+
+      <div class="trip-stats">
+        <div class="stat-pill">
+          <i data-lucide="calendar-days"></i>
+          <span><strong id="stat-days">0</strong> Days</span>
+        </div>
+        <div class="stat-pill">
+          <i data-lucide="map-pin"></i>
+          <span><strong id="stat-places">0</strong> Stops</span>
+        </div>
+        <div class="stat-pill">
+          <i data-lucide="bed-double"></i>
+          <span><strong id="stat-hotels">0</strong> Stays</span>
+        </div>
+        <div class="stat-pill">
+          <i data-lucide="check-circle-2"></i>
+          <span><strong id="stat-actions">0</strong> Pending Decisions</span>
+        </div>
+        <div class="stat-pill">
+          <i data-lucide="wallet"></i>
+          <span>Est. Total: <strong id="stat-cost">£0</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Actions Required / To Decide Section -->
+    <section class="section-block">
+      <div class="section-header">
+        <div class="section-title-wrap">
+          <i data-lucide="list-todo" class="section-icon pastel-peach-text"></i>
+          <h2>Actions Required & To Decide</h2>
+        </div>
+        <button id="btn-add-action" class="btn btn-pastel-peach no-print">
+          <i data-lucide="plus"></i>
+          <span>Add Action</span>
+        </button>
+      </div>
+      <div id="actions-list" class="actions-list"></div>
+    </section>
+
+    <!-- Accommodations / Stays Section -->
+    <section class="section-block">
+      <div class="section-header">
+        <div class="section-title-wrap">
+          <i data-lucide="hotel" class="section-icon pastel-pink-text"></i>
+          <h2>Accommodations & Stays</h2>
+        </div>
+        <button id="btn-add-hotel" class="btn btn-pastel-pink no-print">
+          <i data-lucide="plus"></i>
+          <span>Add Stay</span>
+        </button>
+      </div>
+      <div id="hotels-grid" class="hotels-grid"></div>
+    </section>
+
+    <!-- Day-by-Day Itinerary Section -->
+    <section class="section-block">
+      <div class="section-header">
+        <div class="section-title-wrap">
+          <i data-lucide="route" class="section-icon pastel-mint-text"></i>
+          <h2>Daily Schedule & Flights</h2>
+        </div>
+        <div class="section-actions no-print">
+          <select id="day-filter" class="select-input" aria-label="Filter by day">
+            <option value="all">All Days</option>
+          </select>
+          <button id="btn-add-day" class="btn btn-pastel-mint">
+            <i data-lucide="calendar-plus"></i>
+            <span>Add Day</span>
+          </button>
+        </div>
+      </div>
+      <div id="days-container" class="days-container"></div>
+    </section>
+  </main>
+
+  <!-- Modal: Edit Trip Metadata -->
+  <div id="modal-trip" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="modal-trip-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-trip-title">Edit Trip Details</h3>
+        <button class="btn-icon modal-close" data-close="modal-trip" aria-label="Close">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <form id="form-trip" class="modal-body">
+        <div class="form-group">
+          <label for="input-trip-title">Trip Title *</label>
+          <input type="text" id="input-trip-title" required />
+        </div>
+        <div class="form-group">
+          <label for="input-trip-subtitle">Route / Subtitle</label>
+          <input type="text" id="input-trip-subtitle" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="input-trip-dates">Date Range *</label>
+            <input type="text" id="input-trip-dates" required />
+          </div>
+          <div class="form-group">
+            <label for="input-trip-currency">Currency Symbol</label>
+            <input type="text" id="input-trip-currency" maxlength="4" placeholder="£" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary modal-close" data-close="modal-trip">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Action Required -->
+  <div id="modal-action" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="modal-action-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-action-title">Add Action / Decision</h3>
+        <button class="btn-icon modal-close" data-close="modal-action" aria-label="Close">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <form id="form-action" class="modal-body">
+        <input type="hidden" id="input-action-id" />
+        <div class="form-group">
+          <label for="input-action-text">Task / Decision Needed *</label>
+          <input type="text" id="input-action-text" required placeholder="e.g., Book Krakow hotel for Jan 26 night" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="input-action-tag">Category / Tag</label>
+            <select id="input-action-tag">
+              <option value="Accommodation">Accommodation</option>
+              <option value="Transport">Transport</option>
+              <option value="Skiing">Skiing</option>
+              <option value="Activities">Activities</option>
+              <option value="Booking">Booking</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="input-action-owner">Assigned To (Optional)</label>
+            <input type="text" id="input-action-owner" placeholder="e.g., Both / Paris / Lucas" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="input-action-notes">Options / Notes</label>
+          <textarea id="input-action-notes" rows="2" placeholder="Shortlisted options, links, or deadlines..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary modal-close" data-close="modal-action">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Action</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Hotel -->
+  <div id="modal-hotel" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="modal-hotel-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-hotel-title">Add Accommodation</h3>
+        <button class="btn-icon modal-close" data-close="modal-hotel" aria-label="Close">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <form id="form-hotel" class="modal-body">
+        <input type="hidden" id="input-hotel-id" />
+        <div class="form-group">
+          <label for="input-hotel-name">Hotel / Stay Name *</label>
+          <input type="text" id="input-hotel-name" required placeholder="e.g., Villa Miodula" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="input-hotel-status">Booking Status</label>
+            <select id="input-hotel-status">
+              <option value="Confirmed">Confirmed</option>
+              <option value="TBC">TBC / To Book</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="input-hotel-cost">Total Cost</label>
+            <input type="number" id="input-hotel-cost" min="0" step="0.01" placeholder="0" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="input-hotel-address">City / Address</label>
+          <input type="text" id="input-hotel-address" placeholder="e.g., Zakopane, Poland" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="input-hotel-checkin">Check-in *</label>
+            <input type="text" id="input-hotel-checkin" required placeholder="e.g., 23 Jan" />
+          </div>
+          <div class="form-group">
+            <label for="input-hotel-checkout">Check-out *</label>
+            <input type="text" id="input-hotel-checkout" required placeholder="e.g., 26 Jan" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="input-hotel-ref">Booking Ref / Room Type</label>
+          <input type="text" id="input-hotel-ref" placeholder="e.g., Classic Queen Room with River View" />
+        </div>
+        <div class="form-group">
+          <label for="input-hotel-notes">Notes</label>
+          <textarea id="input-hotel-notes" rows="2" placeholder="Breakfast, transfer info, cancellation policy..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary modal-close" data-close="modal-hotel">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Stay</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Day -->
+  <div id="modal-day" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="modal-day-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-day-title">Add Itinerary Day</h3>
+        <button class="btn-icon modal-close" data-close="modal-day" aria-label="Close">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <form id="form-day" class="modal-body">
+        <input type="hidden" id="input-day-id" />
+        <div class="form-group">
+          <label for="input-day-date">Date *</label>
+          <input type="text" id="input-day-date" required placeholder="e.g., Saturday, 23 Jan 2027" />
+        </div>
+        <div class="form-group">
+          <label for="input-day-theme">Day Title / Focus *</label>
+          <input type="text" id="input-day-theme" required placeholder="e.g., Fly EMA → Krakow & Transfer to Zakopane" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary modal-close" data-close="modal-day">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Day</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Schedule Item -->
+  <div id="modal-item" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="modal-item-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-item-title">Add Schedule Stop</h3>
+        <button class="btn-icon modal-close" data-close="modal-item" aria-label="Close">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <form id="form-item" class="modal-body">
+        <input type="hidden" id="input-item-day-id" />
+        <input type="hidden" id="input-item-id" />
+        <div class="form-row">
+          <div class="form-group">
+            <label for="input-item-time">Time *</label>
+            <input type="text" id="input-item-time" required placeholder="e.g., Morning / 10:30 AM" />
+          </div>
+          <div class="form-group">
+            <label for="input-item-category">Category</label>
+            <select id="input-item-category">
+              <option value="flight">Flight</option>
+              <option value="transit">Bus / Train / Transfer</option>
+              <option value="skiing">Skiing</option>
+              <option value="sightseeing">Sightseeing</option>
+              <option value="food">Food & Drink</option>
+              <option value="activity">Activity</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="input-item-title">Place / Flight / Activity *</label>
+          <input type="text" id="input-item-title" required placeholder="e.g., Flight EMA → KRK" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="input-item-location">Location / Map Query</label>
+            <input type="text" id="input-item-location" placeholder="e.g., Zakopane, Poland" />
+          </div>
+          <div class="form-group">
+            <label for="input-item-cost">Est. Cost</label>
+            <input type="number" id="input-item-cost" min="0" step="0.01" placeholder="0" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="input-item-notes">Notes / Details</label>
+          <textarea id="input-item-notes" rows="2" placeholder="Flight times, ski slope info, cruise boarding point..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary modal-close" data-close="modal-item">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Stop</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
