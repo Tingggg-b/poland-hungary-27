@@ -490,4 +490,492 @@
       opt.textContent = `Day ${idx + 1}: ${day.date}`;
       select.appendChild(opt);
     });
-    if ([...
+    if ([...select.options].some((o) => o.value === currentVal)) {
+      select.value = currentVal;
+    } else {
+      activeDayFilter = 'all';
+      select.value = 'all';
+    }
+  }
+
+  function renderDays() {
+    const container = document.getElementById('days-container');
+    const cur = tripData.currency || '£';
+
+    if (!tripData.days.length) {
+      container.innerHTML = `<div class="empty-state">Your itinerary is empty. Click <strong>Add Day</strong> to start planning!</div>`;
+      return;
+    }
+
+    const visibleDays =
+      activeDayFilter === 'all'
+        ? tripData.days
+        : tripData.days.filter((d) => d.id === activeDayFilter);
+
+    container.innerHTML = visibleDays
+      .map((day) => {
+        const dayIndex = tripData.days.findIndex((d) => d.id === day.id) + 1;
+        const itemsHtml = day.items.length
+          ? day.items
+              .map((item, idx) => {
+                const mapUrl = item.location
+                  ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.location)}`
+                  : '';
+                return `
+              <div class="schedule-item">
+                <div class="item-time">${esc(item.time)}</div>
+                <div class="item-body">
+                  <div class="item-title-row">
+                    <span class="item-title">${esc(item.title)}</span>
+                    <span class="cat-badge cat-${esc(item.category || 'sightseeing')}">${esc(item.category || 'sightseeing')}</span>
+                  </div>
+                  <div class="item-details">
+                    ${
+                      item.location
+                        ? `<a href="${mapUrl}" target="_blank" rel="noopener noreferrer" class="item-detail-link"><i data-lucide="map-pin"></i><span>${esc(item.location)}</span></a>`
+                        : ''
+                    }
+                    ${
+                      Number(item.cost) > 0
+                        ? `<span class="item-cost"><i data-lucide="banknote"></i><span>${esc(cur)}${Number(item.cost).toLocaleString()}</span></span>`
+                        : ''
+                    }
+                  </div>
+                  ${item.notes ? `<p class="item-notes">${esc(item.notes)}</p>` : ''}
+                </div>
+                <div class="item-actions no-print">
+                  ${
+                    idx > 0
+                      ? `<button class="btn-icon" onclick="moveItem('${esc(day.id)}', '${esc(item.id)}', -1)" title="Move up" aria-label="Move up"><i data-lucide="arrow-up"></i></button>`
+                      : ''
+                  }
+                  ${
+                    idx < day.items.length - 1
+                      ? `<button class="btn-icon" onclick="moveItem('${esc(day.id)}', '${esc(item.id)}', 1)" title="Move down" aria-label="Move down"><i data-lucide="arrow-down"></i></button>`
+                      : ''
+                  }
+                  <button class="btn-icon" onclick="openEditItem('${esc(day.id)}', '${esc(item.id)}')" title="Edit stop" aria-label="Edit stop">
+                    <i data-lucide="pencil"></i>
+                  </button>
+                  <button class="btn-icon danger" onclick="deleteItem('${esc(day.id)}', '${esc(item.id)}')" title="Delete stop" aria-label="Delete stop">
+                    <i data-lucide="trash-2"></i>
+                  </button>
+                </div>
+              </div>
+            `;
+              })
+              .join('')
+          : `<div class="empty-state">No places scheduled for this day yet. Click <strong>+ Add Stop</strong> above.</div>`;
+
+        return `
+        <article class="day-card">
+          <div class="day-header">
+            <div class="day-title-group">
+              <span class="day-pill">Day ${dayIndex}</span>
+              <div>
+                <h3 class="day-heading">${esc(day.theme)}</h3>
+                <span class="day-date">${esc(day.date)}</span>
+              </div>
+            </div>
+            <div class="day-controls no-print">
+              <button class="btn btn-pastel-mint" onclick="openAddItem('${esc(day.id)}')">
+                <i data-lucide="plus"></i>
+                <span>Add Stop</span>
+              </button>
+              <button class="btn-icon" onclick="openEditDay('${esc(day.id)}')" title="Edit day" aria-label="Edit day">
+                <i data-lucide="pencil"></i>
+              </button>
+              <button class="btn-icon danger" onclick="deleteDay('${esc(day.id)}')" title="Delete day" aria-label="Delete day">
+                <i data-lucide="trash-2"></i>
+              </button>
+            </div>
+          </div>
+          <div class="timeline">${itemsHtml}</div>
+        </article>
+      `;
+      })
+      .join('');
+  }
+
+  // Modal Helpers
+  function openModal(id) {
+    document.getElementById(id).classList.remove('hidden');
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.add('hidden');
+  }
+
+  document.querySelectorAll('.modal-close').forEach((btn) => {
+    btn.addEventListener('click', () => closeModal(btn.dataset.close));
+  });
+
+  document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeModal(backdrop.id);
+    });
+  });
+
+  // Trip Metadata Edit
+  document.getElementById('btn-edit-trip').addEventListener('click', () => {
+    document.getElementById('input-trip-title').value = tripData.title || '';
+    document.getElementById('input-trip-subtitle').value = tripData.subtitle || '';
+    document.getElementById('input-trip-dates').value = tripData.dates || '';
+    document.getElementById('input-trip-currency').value = tripData.currency || '£';
+    openModal('modal-trip');
+  });
+
+  document.getElementById('form-trip').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const title = document.getElementById('input-trip-title').value.trim();
+    const dates = document.getElementById('input-trip-dates').value.trim();
+    if (!title || !dates) return;
+
+    tripData.title = title;
+    tripData.subtitle = document.getElementById('input-trip-subtitle').value.trim();
+    tripData.dates = dates;
+    tripData.currency = document.getElementById('input-trip-currency').value.trim() || '£';
+    closeModal('modal-trip');
+    saveTrip();
+    showToast('Trip details updated.');
+  });
+
+  // Actions Required CRUD
+  document.getElementById('btn-add-action').addEventListener('click', () => {
+    document.getElementById('modal-action-title').textContent = 'Add Action / Decision';
+    document.getElementById('form-action').reset();
+    document.getElementById('input-action-id').value = '';
+    openModal('modal-action');
+  });
+
+  window.openEditAction = (actionId) => {
+    const act = tripData.actions.find((a) => a.id === actionId);
+    if (!act) return;
+    document.getElementById('modal-action-title').textContent = 'Edit Action / Decision';
+    document.getElementById('input-action-id').value = act.id;
+    document.getElementById('input-action-text').value = act.text;
+    document.getElementById('input-action-tag').value = act.tag || 'Accommodation';
+    document.getElementById('input-action-owner').value = act.owner || '';
+    document.getElementById('input-action-notes').value = act.notes || '';
+    openModal('modal-action');
+  };
+
+  document.getElementById('form-action').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const id = document.getElementById('input-action-id').value;
+    const text = document.getElementById('input-action-text').value.trim();
+    if (!text) return;
+
+    const existing = id ? tripData.actions.find((a) => a.id === id) : null;
+    const payload = {
+      id: id || uid('a'),
+      text,
+      tag: document.getElementById('input-action-tag').value,
+      owner: document.getElementById('input-action-owner').value.trim(),
+      notes: document.getElementById('input-action-notes').value.trim(),
+      done: existing ? existing.done : false
+    };
+
+    if (id) {
+      const idx = tripData.actions.findIndex((a) => a.id === id);
+      if (idx !== -1) tripData.actions[idx] = payload;
+    } else {
+      tripData.actions.push(payload);
+    }
+
+    closeModal('modal-action');
+    saveTrip();
+    showToast(id ? 'Action updated.' : 'Action added.');
+  });
+
+  window.toggleAction = (actionId) => {
+    const act = tripData.actions.find((a) => a.id === actionId);
+    if (!act) return;
+    act.done = !act.done;
+    saveTrip();
+  };
+
+  window.deleteAction = (actionId) => {
+    if (!confirm('Remove this action item?')) return;
+    tripData.actions = tripData.actions.filter((a) => a.id !== actionId);
+    saveTrip();
+    showToast('Action removed.');
+  };
+
+  // Hotels CRUD
+  document.getElementById('btn-add-hotel').addEventListener('click', () => {
+    document.getElementById('modal-hotel-title').textContent = 'Add Accommodation';
+    document.getElementById('form-hotel').reset();
+    document.getElementById('input-hotel-id').value = '';
+    openModal('modal-hotel');
+  });
+
+  window.openEditHotel = (hotelId) => {
+    const hotel = tripData.hotels.find((h) => h.id === hotelId);
+    if (!hotel) return;
+    document.getElementById('modal-hotel-title').textContent = 'Edit Accommodation';
+    document.getElementById('input-hotel-id').value = hotel.id;
+    document.getElementById('input-hotel-name').value = hotel.name;
+    document.getElementById('input-hotel-status').value = hotel.status || 'Confirmed';
+    document.getElementById('input-hotel-address').value = hotel.address || '';
+    document.getElementById('input-hotel-checkin').value = hotel.checkIn;
+    document.getElementById('input-hotel-checkout').value = hotel.checkOut;
+    document.getElementById('input-hotel-ref').value = hotel.bookingRef || '';
+    document.getElementById('input-hotel-cost').value = hotel.cost || '';
+    document.getElementById('input-hotel-notes').value = hotel.notes || '';
+    openModal('modal-hotel');
+  };
+
+  document.getElementById('form-hotel').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const id = document.getElementById('input-hotel-id').value;
+    const name = document.getElementById('input-hotel-name').value.trim();
+    const checkIn = document.getElementById('input-hotel-checkin').value.trim();
+    const checkOut = document.getElementById('input-hotel-checkout').value.trim();
+    if (!name || !checkIn || !checkOut) return;
+
+    const payload = {
+      id: id || uid('h'),
+      name,
+      status: document.getElementById('input-hotel-status').value,
+      address: document.getElementById('input-hotel-address').value.trim(),
+      checkIn,
+      checkOut,
+      bookingRef: document.getElementById('input-hotel-ref').value.trim(),
+      cost: Math.max(0, Number(document.getElementById('input-hotel-cost').value) || 0),
+      notes: document.getElementById('input-hotel-notes').value.trim()
+    };
+
+    if (id) {
+      const idx = tripData.hotels.findIndex((h) => h.id === id);
+      if (idx !== -1) tripData.hotels[idx] = payload;
+    } else {
+      tripData.hotels.push(payload);
+    }
+
+    closeModal('modal-hotel');
+    saveTrip();
+    showToast(id ? 'Stay updated.' : 'Stay added.');
+  });
+
+  window.deleteHotel = (hotelId) => {
+    if (!confirm('Remove this accommodation from your trip?')) return;
+    tripData.hotels = tripData.hotels.filter((h) => h.id !== hotelId);
+    saveTrip();
+    showToast('Stay removed.');
+  };
+
+  // Days CRUD
+  document.getElementById('btn-add-day').addEventListener('click', () => {
+    document.getElementById('modal-day-title').textContent = 'Add Itinerary Day';
+    document.getElementById('form-day').reset();
+    document.getElementById('input-day-id').value = '';
+    openModal('modal-day');
+  });
+
+  window.openEditDay = (dayId) => {
+    const day = tripData.days.find((d) => d.id === dayId);
+    if (!day) return;
+    document.getElementById('modal-day-title').textContent = 'Edit Day';
+    document.getElementById('input-day-id').value = day.id;
+    document.getElementById('input-day-date').value = day.date;
+    document.getElementById('input-day-theme').value = day.theme;
+    openModal('modal-day');
+  };
+
+  document.getElementById('form-day').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const id = document.getElementById('input-day-id').value;
+    const date = document.getElementById('input-day-date').value.trim();
+    const theme = document.getElementById('input-day-theme').value.trim();
+    if (!date || !theme) return;
+
+    if (id) {
+      const day = tripData.days.find((d) => d.id === id);
+      if (day) {
+        day.date = date;
+        day.theme = theme;
+      }
+    } else {
+      tripData.days.push({
+        id: uid('d'),
+        date,
+        theme,
+        items: []
+      });
+    }
+
+    closeModal('modal-day');
+    saveTrip();
+    showToast(id ? 'Day updated.' : 'New day added.');
+  });
+
+  window.deleteDay = (dayId) => {
+    if (!confirm('Delete this entire day and all its scheduled stops?')) return;
+    tripData.days = tripData.days.filter((d) => d.id !== dayId);
+    saveTrip();
+    showToast('Day deleted.');
+  };
+
+  // Schedule Items CRUD
+  window.openAddItem = (dayId) => {
+    document.getElementById('modal-item-title').textContent = 'Add Schedule Stop';
+    document.getElementById('form-item').reset();
+    document.getElementById('input-item-day-id').value = dayId;
+    document.getElementById('input-item-id').value = '';
+    openModal('modal-item');
+  };
+
+  window.openEditItem = (dayId, itemId) => {
+    const day = tripData.days.find((d) => d.id === dayId);
+    if (!day) return;
+    const item = day.items.find((i) => i.id === itemId);
+    if (!item) return;
+
+    document.getElementById('modal-item-title').textContent = 'Edit Schedule Stop';
+    document.getElementById('input-item-day-id').value = dayId;
+    document.getElementById('input-item-id').value = item.id;
+    document.getElementById('input-item-time').value = item.time;
+    document.getElementById('input-item-category').value = item.category || 'sightseeing';
+    document.getElementById('input-item-title').value = item.title;
+    document.getElementById('input-item-location').value = item.location || '';
+    document.getElementById('input-item-cost').value = item.cost || '';
+    document.getElementById('input-item-notes').value = item.notes || '';
+    openModal('modal-item');
+  };
+
+  document.getElementById('form-item').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const dayId = document.getElementById('input-item-day-id').value;
+    const itemId = document.getElementById('input-item-id').value;
+    const time = document.getElementById('input-item-time').value.trim();
+    const title = document.getElementById('input-item-title').value.trim();
+    if (!dayId || !time || !title) return;
+
+    const day = tripData.days.find((d) => d.id === dayId);
+    if (!day) return;
+
+    const payload = {
+      id: itemId || uid('i'),
+      time,
+      category: document.getElementById('input-item-category').value,
+      title,
+      location: document.getElementById('input-item-location').value.trim(),
+      cost: Math.max(0, Number(document.getElementById('input-item-cost').value) || 0),
+      notes: document.getElementById('input-item-notes').value.trim()
+    };
+
+    if (itemId) {
+      const idx = day.items.findIndex((i) => i.id === itemId);
+      if (idx !== -1) day.items[idx] = payload;
+    } else {
+      day.items.push(payload);
+    }
+
+    closeModal('modal-item');
+    saveTrip();
+    showToast(itemId ? 'Stop updated.' : 'Stop added to schedule.');
+  });
+
+  window.deleteItem = (dayId, itemId) => {
+    if (!confirm('Remove this stop from the schedule?')) return;
+    const day = tripData.days.find((d) => d.id === dayId);
+    if (!day) return;
+    day.items = day.items.filter((i) => i.id !== itemId);
+    saveTrip();
+    showToast('Stop removed.');
+  };
+
+  window.moveItem = (dayId, itemId, direction) => {
+    const day = tripData.days.find((d) => d.id === dayId);
+    if (!day) return;
+    const idx = day.items.findIndex((i) => i.id === itemId);
+    const targetIdx = idx + direction;
+    if (idx === -1 || targetIdx < 0 || targetIdx >= day.items.length) return;
+    const [moved] = day.items.splice(idx, 1);
+    day.items.splice(targetIdx, 0, moved);
+    saveTrip();
+  };
+
+  // Filter Listener
+  document.getElementById('day-filter').addEventListener('change', (e) => {
+    activeDayFilter = e.target.value;
+    renderDays();
+    lucide.createIcons();
+  });
+
+  // Share Link (Zero-Backend URL Encoding)
+  document.getElementById('btn-share-link').addEventListener('click', async () => {
+    try {
+      const compressed = LZString.compressToEncodedURIComponent(JSON.stringify(tripData));
+      const baseUrl = window.location.origin + window.location.pathname;
+      const shareUrl = `${baseUrl}#trip=${compressed}`;
+      await navigator.clipboard.writeText(shareUrl);
+      showToast('Shareable link copied! Send it to share your latest edits.');
+    } catch (err) {
+      console.error('Clipboard error:', err);
+      showToast('Could not copy automatically—use Export JSON instead.');
+    }
+  });
+
+  document.getElementById('btn-dismiss-banner').addEventListener('click', () => {
+    document.getElementById('shared-banner').classList.add('hidden');
+  });
+
+  // Export JSON
+  document.getElementById('btn-export-json').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(tripData, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const safeName = (tripData.title || 'trip').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    a.href = url;
+    a.download = `${safeName}-itinerary.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Itinerary exported as JSON.');
+  });
+
+  // Import JSON
+  document.getElementById('input-import-json').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const imported = JSON.parse(event.target.result);
+        if (!imported || !Array.isArray(imported.days) || !Array.isArray(imported.hotels)) {
+          throw new Error('Invalid trip JSON format.');
+        }
+        if (!Array.isArray(imported.actions)) imported.actions = [];
+        tripData = imported;
+        saveTrip();
+        showToast('Trip imported successfully!');
+      } catch (err) {
+        alert('Invalid JSON file. Please select a valid trip export.');
+      } finally {
+        e.target.value = '';
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  // Print
+  document.getElementById('btn-print').addEventListener('click', () => {
+    window.print();
+  });
+
+  // Reset to Default Trip
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    if (!confirm('Reset everything back to the default Jan 23–29 trip? Your current browser edits will be overwritten.')) {
+      return;
+    }
+    tripData = JSON.parse(JSON.stringify(DEFAULT_TRIP));
+    activeDayFilter = 'all';
+    saveTrip();
+    showToast('Reset to default trip.');
+  });
+
+  // Boot
+  loadInitialTrip();
+  renderAll();
+})();
