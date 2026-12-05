@@ -44,8 +44,8 @@
         text: 'Confirm exact flight times & baggage allowance for EMA ↔ KRK & KRK → BUD',
         tag: 'Booking',
         owner: 'Both',
-        notes: 'Check ski gear / winter jacket luggage rules if needed.',
-        done: false
+        notes: 'PNRs: J78G3A, HZCQQI. FR1724 (23 Jan) currently flagged UNCERTAIN; FR9751 (27 Jan, Buzz RR) & FR221 (29 Jan) logged. No meals or free checked bag.',
+        done: true
       }
     ],
     hotels: [
@@ -91,12 +91,12 @@
         items: [
           {
             id: 'i-101',
-            time: 'Flight',
+            time: '07:15 – 10:45',
             category: 'flight',
-            title: 'Flight: East Midlands (EMA) → Krakow (KRK)',
+            title: 'Ryanair FR1724: East Midlands (EMA) → Krakow (KRK)',
             location: 'East Midlands Airport',
             cost: 0,
-            notes: 'Add flight number & departure/arrival times once confirmed.'
+            notes: 'Economy · UNCERTAIN · PNRs: J78G3A, HZCQQI · No meals, no free checked baggage (local times).'
           },
           {
             id: 'i-102',
@@ -191,12 +191,12 @@
         items: [
           {
             id: 'i-501',
-            time: 'Flight',
+            time: '10:25 – 11:35',
             category: 'flight',
-            title: 'Flight: Krakow (KRK) → Budapest (BUD)',
+            title: 'Ryanair FR9751 (Buzz Air RR): Krakow (KRK) → Budapest (BUD T2)',
             location: 'Krakow John Paul II International Airport',
             cost: 0,
-            notes: 'Add flight details.'
+            notes: 'Economy · Operated by Buzz Air RR · PNRs: J78G3A, HZCQQI · No meals, no free checked baggage (local times).'
           },
           {
             id: 'i-502',
@@ -259,12 +259,12 @@
           },
           {
             id: 'i-702',
-            time: 'Flight',
+            time: '11:15 – 13:00',
             category: 'flight',
-            title: 'Flight: Budapest (BUD) → East Midlands (EMA)',
-            location: 'East Midlands Airport',
+            title: 'Ryanair FR221: Budapest (BUD) → East Midlands (EMA)',
+            location: 'Budapest Ferenc Liszt International Airport',
             cost: 0,
-            notes: 'Homebound flight.'
+            notes: 'PNRs: J78G3A, HZCQQI · Homebound flight (local times).'
           }
         ]
       }
@@ -283,7 +283,7 @@
       .replace(/</g, '<')
       .replace(/>/g, '>')
       .replace(/"/g, '"')
-      .replace(/'/g, '&#39;');
+      .replace(/'/g, '&#' + '39;');
   };
 
   let toastTimer = null;
