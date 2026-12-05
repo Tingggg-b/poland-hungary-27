@@ -1,114 +1,270 @@
 (() => {
-  const STORAGE_KEY = 'wanderly_trip_data_v1';
+  const STORAGE_KEY = 'winter_europe_2027_trip_v1';
 
-  const SAMPLE_TRIP = {
-    title: 'Kyoto & Osaka Autumn Escape',
-    subtitle: 'Temples, specialty coffee, scenic trains, and street food.',
-    dates: 'Oct 14 – Oct 16, 2026',
-    currency: '$',
+  const DEFAULT_TRIP = {
+    title: 'Zakopane Ski, Krakow & Budapest',
+    subtitle: 'EMA → Krakow → Zakopane → Krakow → Budapest → EMA',
+    dates: '23 Jan – 29 Jan 2027',
+    currency: '£',
+    actions: [
+      {
+        id: 'a-1',
+        text: 'Decide & book Krakow hotel for 1 night (26 Jan)',
+        tag: 'Accommodation',
+        owner: 'Both',
+        notes: 'Pick a hotel near Krakow Old Town / Glowny station for easy city walk & morning airport transfer on 27 Jan.',
+        done: false
+      },
+      {
+        id: 'a-2',
+        text: 'Confirm Krakow Airport (KRK) → Zakopane transfer option',
+        tag: 'Transport',
+        owner: 'Both',
+        notes: 'Compare private transfer vs. FlixBus / Szwagropol bus from Krakow.',
+        done: false
+      },
+      {
+        id: 'a-3',
+        text: 'Choose Zakopane ski slopes, ski pass & equipment rental',
+        tag: 'Skiing',
+        owner: 'Both',
+        notes: 'Decide between Bialka Tatrzanska (Kotelnica), Szymoszkowa, or Kasprowy Wierch.',
+        done: false
+      },
+      {
+        id: 'a-4',
+        text: 'Book Budapest Danube River Cruise & Buda Castle tickets',
+        tag: 'Activities',
+        owner: 'Both',
+        notes: 'Decide between evening sightseeing prosecco cruise vs. dinner cruise on 27 or 28 Jan.',
+        done: false
+      },
+      {
+        id: 'a-5',
+        text: 'Confirm exact flight times & baggage allowance for EMA ↔ KRK & KRK → BUD',
+        tag: 'Booking',
+        owner: 'Both',
+        notes: 'Check ski gear / winter jacket luggage rules if needed.',
+        done: false
+      }
+    ],
     hotels: [
       {
         id: 'h-1',
-        name: 'Ace Hotel Kyoto',
-        address: '245-2 Kurumayacho, Nakagyo Ward, Kyoto',
-        checkIn: 'Oct 14, 3:00 PM',
-        checkOut: 'Oct 16, 11:00 AM',
-        bookingRef: '#KYO-99214',
-        cost: 540,
-        notes: 'Connected directly to Karasuma Oike Station. Stumptown Coffee in lobby.'
+        name: 'Villa Miodula',
+        status: 'Confirmed',
+        address: 'Zakopane, Poland',
+        checkIn: '23 Jan 2027',
+        checkOut: '26 Jan 2027 (3 Nights)',
+        bookingRef: '',
+        cost: 0,
+        notes: 'Base for Zakopane ski trip.'
+      },
+      {
+        id: 'h-2',
+        name: 'Krakow Hotel (TBC)',
+        status: 'TBC',
+        address: 'Krakow, Poland',
+        checkIn: '26 Jan 2027',
+        checkOut: '27 Jan 2027 (1 Night)',
+        bookingRef: 'To Be Confirmed',
+        cost: 0,
+        notes: '1-night stopover before flying from Krakow to Budapest.'
+      },
+      {
+        id: 'h-3',
+        name: 'InterContinental Budapest',
+        status: 'Confirmed',
+        address: 'Apaczai Csere Janos u. 12-14, Budapest, Hungary',
+        checkIn: '27 Jan 2027',
+        checkOut: '29 Jan 2027 (2 Nights)',
+        bookingRef: 'Classic Queen Room with River View',
+        cost: 0,
+        notes: 'Danube riverfront location right next to Chain Bridge.'
       }
     ],
     days: [
       {
         id: 'd-1',
-        date: 'Wednesday, Oct 14',
-        theme: 'Higashiyama Temples & Gion Evening',
+        date: 'Saturday, 23 Jan 2027',
+        theme: 'Fly EMA → Krakow & Transfer to Zakopane',
         items: [
           {
             id: 'i-101',
-            time: '09:30 AM',
-            category: 'sightseeing',
-            title: 'Kiyomizu-dera Temple',
-            location: 'Kiyomizu-dera, Kyoto',
-            cost: 5,
-            notes: 'Arrive early before tour buses; walk down Sannenzaka & Ninenzaka streets.'
+            time: 'Flight',
+            category: 'flight',
+            title: 'Flight: East Midlands (EMA) → Krakow (KRK)',
+            location: 'East Midlands Airport',
+            cost: 0,
+            notes: 'Add flight number & departure/arrival times once confirmed.'
           },
           {
             id: 'i-102',
-            time: '12:30 PM',
-            category: 'food',
-            title: '% Arabica Kyoto Higashiyama & Lunch',
-            location: 'Hoshinocho, Higashiyama Ward, Kyoto',
-            cost: 28,
-            notes: 'Grab a Kyoto Latte and soba noodles nearby.'
+            time: 'Afternoon',
+            category: 'transit',
+            title: 'Transfer from Krakow to Zakopane (~2–2.5 hrs)',
+            location: 'Zakopane, Poland',
+            cost: 0,
+            notes: 'Travel south into the Tatra Mountains.'
           },
           {
             id: 'i-103',
-            time: '06:30 PM',
-            category: 'food',
-            title: 'Pontocho Alley Izakaya Dinner',
-            location: 'Pontocho Alley, Kyoto',
-            cost: 65,
-            notes: 'Walk along the Kamogawa River after dinner.'
+            time: 'Check-in',
+            category: 'activity',
+            title: 'Check in at Villa Miodula & Evening Stroll on Krupowki Street',
+            location: 'Villa Miodula, Zakopane',
+            cost: 0,
+            notes: 'Pick up ski rentals in the evening if skiing early next morning.'
           }
         ]
       },
       {
         id: 'd-2',
-        date: 'Thursday, Oct 15',
-        theme: 'Arashiyama Bamboo & Scenic Train',
+        date: 'Sunday, 24 Jan 2027',
+        theme: 'Zakopane Ski Day 1',
         items: [
           {
             id: 'i-201',
-            time: '08:30 AM',
-            category: 'sightseeing',
-            title: 'Arashiyama Bamboo Grove & Tenryu-ji',
-            location: 'Arashiyama, Kyoto',
-            cost: 8,
-            notes: 'Enter through the North Gate of Tenryu-ji garden.'
+            time: 'Full Day',
+            category: 'skiing',
+            title: 'Skiing in Zakopane',
+            location: 'Zakopane, Poland',
+            cost: 0,
+            notes: 'Add chosen ski resort (e.g., Kotelnica Bialczanska or Szymoszkowa).'
           },
           {
             id: 'i-202',
-            time: '11:30 AM',
-            category: 'transit',
-            title: 'Sagano Romantic Train',
-            location: 'Torokko Saga Station, Kyoto',
-            cost: 12,
-            notes: 'Book Car #5 (open-air) in advance.'
-          },
-          {
-            id: 'i-203',
-            time: '03:00 PM',
-            category: 'shopping',
-            title: 'Nishiki Market & Teramachi',
-            location: 'Nishiki Market, Kyoto',
-            cost: 40,
-            notes: 'Try matcha warabimochi and pick up Japanese ceramics.'
+            time: 'Evening',
+            category: 'food',
+            title: 'Highlander Dinner & Thermal Baths (Optional)',
+            location: 'Zakopane, Poland',
+            cost: 0,
+            notes: 'Try oscypek smoked cheese and mulled wine.'
           }
         ]
       },
       {
         id: 'd-3',
-        date: 'Friday, Oct 16',
-        theme: 'Osaka Day Trip & Dotonbori Food Crawl',
+        date: 'Monday, 25 Jan 2027',
+        theme: 'Zakopane Ski Day 2',
         items: [
           {
             id: 'i-301',
-            time: '10:00 AM',
+            time: 'Full Day',
+            category: 'skiing',
+            title: 'Skiing in Zakopane',
+            location: 'Zakopane, Poland',
+            cost: 0,
+            notes: 'Second full day on the slopes.'
+          }
+        ]
+      },
+      {
+        id: 'd-4',
+        date: 'Tuesday, 26 Jan 2027',
+        theme: 'Return to Krakow & City Walk',
+        items: [
+          {
+            id: 'i-401',
+            time: 'Morning',
             category: 'transit',
-            title: 'JR Special Rapid Train to Osaka',
-            location: 'Kyoto Station',
-            cost: 6,
-            notes: '29-minute ride directly to Osaka Station.'
+            title: 'Check out Villa Miodula & Travel back to Krakow',
+            location: 'Krakow, Poland',
+            cost: 0,
+            notes: 'Drop luggage at Krakow hotel (TBC).'
           },
           {
-            id: 'i-302',
-            time: '01:00 PM',
+            id: 'i-402',
+            time: 'Afternoon',
+            category: 'sightseeing',
+            title: 'Krakow Old Town City Walk',
+            location: 'Rynek Glowny, Krakow',
+            cost: 0,
+            notes: 'Main Market Square, St. Mary’s Basilica, Cloth Hall, and Wawel Castle exterior.'
+          }
+        ]
+      },
+      {
+        id: 'd-5',
+        date: 'Wednesday, 27 Jan 2027',
+        theme: 'Fly Krakow → Budapest & Danube Cruise',
+        items: [
+          {
+            id: 'i-501',
+            time: 'Flight',
+            category: 'flight',
+            title: 'Flight: Krakow (KRK) → Budapest (BUD)',
+            location: 'Krakow John Paul II International Airport',
+            cost: 0,
+            notes: 'Add flight details.'
+          },
+          {
+            id: 'i-502',
+            time: 'Check-in',
+            category: 'activity',
+            title: 'Check in at InterContinental Budapest',
+            location: 'InterContinental Budapest',
+            cost: 0,
+            notes: 'Enjoy river view room overlooking Szechenyi Chain Bridge.'
+          },
+          {
+            id: 'i-503',
+            time: 'Evening',
+            category: 'sightseeing',
+            title: 'Danube River Evening Cruise',
+            location: 'Danube River, Budapest',
+            cost: 0,
+            notes: 'See Hungarian Parliament Building illuminated from the water.'
+          }
+        ]
+      },
+      {
+        id: 'd-6',
+        date: 'Thursday, 28 Jan 2027',
+        theme: 'Buda Castle & Budapest Exploration',
+        items: [
+          {
+            id: 'i-601',
+            time: 'Morning',
+            category: 'sightseeing',
+            title: 'Buda Castle & Fisherman’s Bastion',
+            location: 'Buda Castle, Budapest',
+            cost: 0,
+            notes: 'Walk across Chain Bridge and take the funicular or walk up Castle Hill.'
+          },
+          {
+            id: 'i-602',
+            time: 'Afternoon',
             category: 'food',
-            title: 'Kuromon Ichiba Market & Dotonbori',
-            location: 'Dotonbori, Osaka',
-            cost: 50,
-            notes: 'Takoyaki, okonomiyaki, and Glico Running Man photo.'
+            title: 'Pest Side Stroll & Hungarian Cafe / Thermal Bath',
+            location: 'Budapest, Hungary',
+            cost: 0,
+            notes: 'St. Stephen’s Basilica, New York Cafe, or Szechenyi Baths.'
+          }
+        ]
+      },
+      {
+        id: 'd-7',
+        date: 'Friday, 29 Jan 2027',
+        theme: 'Fly Back to East Midlands (EMA)',
+        items: [
+          {
+            id: 'i-701',
+            time: 'Morning',
+            category: 'transit',
+            title: 'Check out InterContinental Budapest & Transfer to BUD Airport',
+            location: 'Budapest Ferenc Liszt International Airport',
+            cost: 0,
+            notes: 'Allow ~35–45 mins by taxi/Bolt from riverfront.'
+          },
+          {
+            id: 'i-702',
+            time: 'Flight',
+            category: 'flight',
+            title: 'Flight: Budapest (BUD) → East Midlands (EMA)',
+            location: 'East Midlands Airport',
+            cost: 0,
+            notes: 'Homebound flight.'
           }
         ]
       }
@@ -118,10 +274,8 @@
   let tripData = null;
   let activeDayFilter = 'all';
 
-  // Utility: Generate unique ID
   const uid = (prefix) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 
-  // Utility: Escape HTML to prevent XSS
   const esc = (str) => {
     if (str === null || str === undefined) return '';
     return String(str)
@@ -132,17 +286,15 @@
       .replace(/'/g, ''');
   };
 
-  // Utility: Show Toast Notification
   let toastTimer = null;
   function showToast(message) {
     const toast = document.getElementById('toast');
     toast.textContent = message;
     toast.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.remove('show'), 3000);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
   }
 
-  // Persistence: Save to localStorage
   function saveTrip() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(tripData));
@@ -153,7 +305,6 @@
     renderAll();
   }
 
-  // Persistence: Load from URL Hash -> localStorage -> Sample Data
   function loadInitialTrip() {
     const hash = window.location.hash;
     if (hash && hash.startsWith('#trip=')) {
@@ -163,10 +314,10 @@
         if (decompressed) {
           const parsed = JSON.parse(decompressed);
           if (parsed && Array.isArray(parsed.days)) {
+            if (!Array.isArray(parsed.actions)) parsed.actions = [];
             tripData = parsed;
             localStorage.setItem(STORAGE_KEY, JSON.stringify(tripData));
             document.getElementById('shared-banner').classList.remove('hidden');
-            // Clean URL hash cleanly without reloading
             history.replaceState(null, '', window.location.pathname + window.location.search);
             return;
           }
@@ -180,21 +331,23 @@
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
       try {
-        tripData = JSON.parse(saved);
+        const parsed = JSON.parse(saved);
+        if (!Array.isArray(parsed.actions)) parsed.actions = [];
+        tripData = parsed;
         return;
       } catch (e) {
-        console.warn('Corrupted localStorage data, falling back to sample.');
+        console.warn('Corrupted localStorage data, falling back to default.');
       }
     }
 
-    tripData = JSON.parse(JSON.stringify(SAMPLE_TRIP));
+    tripData = JSON.parse(JSON.stringify(DEFAULT_TRIP));
     localStorage.setItem(STORAGE_KEY, JSON.stringify(tripData));
   }
 
-  // Calculate Totals
   function computeStats() {
     const totalDays = tripData.days.length;
     const totalHotels = tripData.hotels.length;
+    const pendingActions = tripData.actions.filter((a) => !a.done).length;
     let totalPlaces = 0;
     let totalCost = 0;
 
@@ -209,12 +362,12 @@
       });
     });
 
-    return { totalDays, totalPlaces, totalHotels, totalCost };
+    return { totalDays, totalPlaces, totalHotels, pendingActions, totalCost };
   }
 
-  // Render All Sections
   function renderAll() {
     renderHero();
+    renderActions();
     renderHotels();
     renderDayFilter();
     renderDays();
@@ -226,29 +379,78 @@
     document.getElementById('trip-subtitle-display').textContent = tripData.subtitle || '';
     document.getElementById('trip-dates-display').textContent = tripData.dates || 'Dates TBD';
 
-    const { totalDays, totalPlaces, totalHotels, totalCost } = computeStats();
-    const cur = tripData.currency || '$';
+    const { totalDays, totalPlaces, totalHotels, pendingActions, totalCost } = computeStats();
+    const cur = tripData.currency || '£';
     document.getElementById('stat-days').textContent = totalDays;
     document.getElementById('stat-places').textContent = totalPlaces;
     document.getElementById('stat-hotels').textContent = totalHotels;
+    document.getElementById('stat-actions').textContent = pendingActions;
     document.getElementById('stat-cost').textContent = `${cur}${totalCost.toLocaleString()}`;
+  }
+
+  function renderActions() {
+    const list = document.getElementById('actions-list');
+    if (!tripData.actions.length) {
+      list.innerHTML = `<div class="empty-state">No pending decisions! Click <strong>Add Action</strong> if anything else comes up to decide.</div>`;
+      return;
+    }
+
+    const sorted = [...tripData.actions].sort((a, b) => Number(a.done) - Number(b.done));
+
+    list.innerHTML = sorted
+      .map(
+        (act) => `
+      <div class="action-card ${act.done ? 'completed' : ''}">
+        <div class="action-left">
+          <input
+            type="checkbox"
+            class="action-checkbox"
+            ${act.done ? 'checked' : ''}
+            onchange="toggleAction('${esc(act.id)}')"
+            aria-label="Mark action completed"
+          />
+          <div class="action-content">
+            <div class="action-title-row">
+              <span class="action-title">${esc(act.text)}</span>
+              ${act.tag ? `<span class="action-tag">${esc(act.tag)}</span>` : ''}
+              ${act.owner ? `<span class="action-owner">${esc(act.owner)}</span>` : ''}
+            </div>
+            ${act.notes ? `<p class="action-notes">${esc(act.notes)}</p>` : ''}
+          </div>
+        </div>
+        <div class="action-controls no-print">
+          <button class="btn-icon" onclick="openEditAction('${esc(act.id)}')" title="Edit action" aria-label="Edit action">
+            <i data-lucide="pencil"></i>
+          </button>
+          <button class="btn-icon danger" onclick="deleteAction('${esc(act.id)}')" title="Delete action" aria-label="Delete action">
+            <i data-lucide="trash-2"></i>
+          </button>
+        </div>
+      </div>
+    `
+      )
+      .join('');
   }
 
   function renderHotels() {
     const grid = document.getElementById('hotels-grid');
-    const cur = tripData.currency || '$';
+    const cur = tripData.currency || '£';
 
     if (!tripData.hotels.length) {
-      grid.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;">No accommodations added yet. Click <strong>Add Stay</strong> to record your hotel or Airbnb.</div>`;
+      grid.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;">No accommodations added yet. Click <strong>Add Stay</strong> to record a hotel.</div>`;
       return;
     }
 
     grid.innerHTML = tripData.hotels
-      .map(
-        (h) => `
-      <article class="hotel-card">
+      .map((h) => {
+        const isTbc = (h.status || '').toUpperCase() === 'TBC';
+        return `
+      <article class="hotel-card ${isTbc ? 'status-tbc' : ''}">
         <div class="hotel-card-top">
-          <h3 class="hotel-name">${esc(h.name)}</h3>
+          <div class="hotel-title-wrap">
+            <span class="status-badge ${isTbc ? 'tbc' : 'confirmed'}">${isTbc ? 'TBC / To Book' : 'Confirmed'}</span>
+            <h3 class="hotel-name">${esc(h.name)}</h3>
+          </div>
           <div class="no-print">
             <button class="btn-icon" onclick="openEditHotel('${esc(h.id)}')" title="Edit stay" aria-label="Edit stay">
               <i data-lucide="pencil"></i>
@@ -267,14 +469,14 @@
           <div class="hotel-meta-row"><i data-lucide="calendar-check"></i><span>In: ${esc(h.checkIn)} → Out: ${esc(h.checkOut)}</span></div>
           ${
             h.bookingRef || Number(h.cost) > 0
-              ? `<div class="hotel-meta-row"><i data-lucide="ticket"></i><span>${h.bookingRef ? `Ref: ${esc(h.bookingRef)}` : ''}${h.bookingRef && Number(h.cost) > 0 ? ' · ' : ''}${Number(h.cost) > 0 ? `${esc(cur)}${Number(h.cost).toLocaleString()}` : ''}</span></div>`
+              ? `<div class="hotel-meta-row"><i data-lucide="ticket"></i><span>${h.bookingRef ? `${esc(h.bookingRef)}` : ''}${h.bookingRef && Number(h.cost) > 0 ? ' · ' : ''}${Number(h.cost) > 0 ? `${esc(cur)}${Number(h.cost).toLocaleString()}` : ''}</span></div>`
               : ''
           }
         </div>
         ${h.notes ? `<p class="hotel-notes">${esc(h.notes)}</p>` : ''}
       </article>
-    `
-      )
+    `;
+      })
       .join('');
   }
 
@@ -298,10 +500,10 @@
 
   function renderDays() {
     const container = document.getElementById('days-container');
-    const cur = tripData.currency || '$';
+    const cur = tripData.currency || '£';
 
     if (!tripData.days.length) {
-      container.innerHTML = `<div class="empty-state">Your itinerary is empty. Click <strong>Add Day</strong> to start planning your schedule!</div>`;
+      container.innerHTML = `<div class="empty-state">Your itinerary is empty. Click <strong>Add Day</strong> to start planning!</div>`;
       return;
     }
 
@@ -419,7 +621,7 @@
     document.getElementById('input-trip-title').value = tripData.title || '';
     document.getElementById('input-trip-subtitle').value = tripData.subtitle || '';
     document.getElementById('input-trip-dates').value = tripData.dates || '';
-    document.getElementById('input-trip-currency').value = tripData.currency || '$';
+    document.getElementById('input-trip-currency').value = tripData.currency || '£';
     openModal('modal-trip');
   });
 
@@ -432,11 +634,73 @@
     tripData.title = title;
     tripData.subtitle = document.getElementById('input-trip-subtitle').value.trim();
     tripData.dates = dates;
-    tripData.currency = document.getElementById('input-trip-currency').value.trim() || '$';
+    tripData.currency = document.getElementById('input-trip-currency').value.trim() || '£';
     closeModal('modal-trip');
     saveTrip();
     showToast('Trip details updated.');
   });
+
+  // Actions Required CRUD
+  document.getElementById('btn-add-action').addEventListener('click', () => {
+    document.getElementById('modal-action-title').textContent = 'Add Action / Decision';
+    document.getElementById('form-action').reset();
+    document.getElementById('input-action-id').value = '';
+    openModal('modal-action');
+  });
+
+  window.openEditAction = (actionId) => {
+    const act = tripData.actions.find((a) => a.id === actionId);
+    if (!act) return;
+    document.getElementById('modal-action-title').textContent = 'Edit Action / Decision';
+    document.getElementById('input-action-id').value = act.id;
+    document.getElementById('input-action-text').value = act.text;
+    document.getElementById('input-action-tag').value = act.tag || 'Accommodation';
+    document.getElementById('input-action-owner').value = act.owner || '';
+    document.getElementById('input-action-notes').value = act.notes || '';
+    openModal('modal-action');
+  };
+
+  document.getElementById('form-action').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const id = document.getElementById('input-action-id').value;
+    const text = document.getElementById('input-action-text').value.trim();
+    if (!text) return;
+
+    const existing = id ? tripData.actions.find((a) => a.id === id) : null;
+    const payload = {
+      id: id || uid('a'),
+      text,
+      tag: document.getElementById('input-action-tag').value,
+      owner: document.getElementById('input-action-owner').value.trim(),
+      notes: document.getElementById('input-action-notes').value.trim(),
+      done: existing ? existing.done : false
+    };
+
+    if (id) {
+      const idx = tripData.actions.findIndex((a) => a.id === id);
+      if (idx !== -1) tripData.actions[idx] = payload;
+    } else {
+      tripData.actions.push(payload);
+    }
+
+    closeModal('modal-action');
+    saveTrip();
+    showToast(id ? 'Action updated.' : 'Action added.');
+  });
+
+  window.toggleAction = (actionId) => {
+    const act = tripData.actions.find((a) => a.id === actionId);
+    if (!act) return;
+    act.done = !act.done;
+    saveTrip();
+  };
+
+  window.deleteAction = (actionId) => {
+    if (!confirm('Remove this action item?')) return;
+    tripData.actions = tripData.actions.filter((a) => a.id !== actionId);
+    saveTrip();
+    showToast('Action removed.');
+  };
 
   // Hotels CRUD
   document.getElementById('btn-add-hotel').addEventListener('click', () => {
@@ -452,6 +716,7 @@
     document.getElementById('modal-hotel-title').textContent = 'Edit Accommodation';
     document.getElementById('input-hotel-id').value = hotel.id;
     document.getElementById('input-hotel-name').value = hotel.name;
+    document.getElementById('input-hotel-status').value = hotel.status || 'Confirmed';
     document.getElementById('input-hotel-address').value = hotel.address || '';
     document.getElementById('input-hotel-checkin').value = hotel.checkIn;
     document.getElementById('input-hotel-checkout').value = hotel.checkOut;
@@ -472,6 +737,7 @@
     const payload = {
       id: id || uid('h'),
       name,
+      status: document.getElementById('input-hotel-status').value,
       address: document.getElementById('input-hotel-address').value.trim(),
       checkIn,
       checkOut,
@@ -645,7 +911,7 @@
       const baseUrl = window.location.origin + window.location.pathname;
       const shareUrl = `${baseUrl}#trip=${compressed}`;
       await navigator.clipboard.writeText(shareUrl);
-      showToast('Shareable link copied! Anyone with this link will see your latest edits.');
+      showToast('Shareable link copied! Send it to share your latest edits.');
     } catch (err) {
       console.error('Clipboard error:', err);
       showToast('Could not copy automatically—use Export JSON instead.');
@@ -680,11 +946,12 @@
         if (!imported || !Array.isArray(imported.days) || !Array.isArray(imported.hotels)) {
           throw new Error('Invalid trip JSON format.');
         }
+        if (!Array.isArray(imported.actions)) imported.actions = [];
         tripData = imported;
         saveTrip();
         showToast('Trip imported successfully!');
       } catch (err) {
-        alert('Invalid JSON file. Please select a valid Wanderly trip export.');
+        alert('Invalid JSON file. Please select a valid trip export.');
       } finally {
         e.target.value = '';
       }
@@ -697,15 +964,15 @@
     window.print();
   });
 
-  // Reset to Sample
+  // Reset to Default Trip
   document.getElementById('btn-reset').addEventListener('click', () => {
-    if (!confirm('Reset everything back to the sample Kyoto & Osaka trip? Your current unsaved edits will be overwritten.')) {
+    if (!confirm('Reset everything back to the default Jan 23–29 trip? Your current browser edits will be overwritten.')) {
       return;
     }
-    tripData = JSON.parse(JSON.stringify(SAMPLE_TRIP));
+    tripData = JSON.parse(JSON.stringify(DEFAULT_TRIP));
     activeDayFilter = 'all';
     saveTrip();
-    showToast('Reset to sample itinerary.');
+    showToast('Reset to default trip.');
   });
 
   // Boot
