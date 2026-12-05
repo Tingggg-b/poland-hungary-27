@@ -6,6 +6,35 @@
     subtitle: 'EMA → Krakow → Zakopane → Krakow → Budapest → EMA',
     dates: '23 Jan – 29 Jan 2027',
     currency: '£',
+    flights: [
+      {
+        id: 'f-1',
+        leg: 'Leg 1 · Sat, 23 Jan 2027',
+        flightNo: 'Ryanair FR1724',
+        route: 'EMA → KRK',
+        times: '07:15 – 10:45 (Local)',
+        pnr: 'J78G3A, HZCQQI',
+        notes: 'Economy · No meals, no free checked baggage'
+      },
+      {
+        id: 'f-2',
+        leg: 'Leg 2 · Wed, 27 Jan 2027',
+        flightNo: 'Ryanair FR9751 (Buzz Air RR)',
+        route: 'KRK → BUD T2',
+        times: '10:25 – 11:35 (Local)',
+        pnr: 'J78G3A, HZCQQI',
+        notes: 'Economy · Operated by Buzz Air RR · No meals, no free checked baggage'
+      },
+      {
+        id: 'f-3',
+        leg: 'Leg 3 · Fri, 29 Jan 2027',
+        flightNo: 'Ryanair FR221',
+        route: 'BUD → EMA',
+        times: '11:15 – 13:00 (Local)',
+        pnr: 'J78G3A, HZCQQI',
+        notes: 'Homebound flight'
+      }
+    ],
     actions: [
       {
         id: 'a-1',
@@ -38,14 +67,6 @@
         owner: 'Both',
         notes: 'Decide between evening sightseeing prosecco cruise vs. dinner cruise on 27 or 28 Jan.',
         done: false
-      },
-      {
-        id: 'a-5',
-        text: 'Confirm exact flight times & baggage allowance for EMA ↔ KRK & KRK → BUD',
-        tag: 'Booking',
-        owner: 'Both',
-        notes: 'PNRs: J78G3A, HZCQQI. FR1724 (23 Jan) currently flagged UNCERTAIN; FR9751 (27 Jan, Buzz RR) & FR221 (29 Jan) logged. No meals or free checked bag.',
-        done: true
       }
     ],
     hotels: [
@@ -96,7 +117,7 @@
             title: 'Flight FR1724 (PNR: J78G3A / HZCQQI): East Midlands (EMA) → Krakow (KRK)',
             location: 'East Midlands Airport',
             cost: 0,
-            notes: 'Ryanair FR1724 · Economy · UNCERTAIN · No meals, no free checked baggage (local times).'
+            notes: 'Ryanair FR1724 · Economy · No meals, no free checked baggage (local times).'
           },
           {
             id: 'i-102',
@@ -279,16 +300,17 @@
   const esc = (str) => {
     if (str === null || str === undefined) return '';
     return String(str)
-      .replace(/&/g, '&')
-      .replace(/</g, '<')
-      .replace(/>/g, '>')
-      .replace(/"/g, '"')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
       .replace(/'/g, '&#' + '39;');
   };
 
   let toastTimer = null;
   function showToast(message) {
     const toast = document.getElementById('toast');
+    if (!toast) return;
     toast.textContent = message;
     toast.classList.add('show');
     clearTimeout(toastTimer);
@@ -305,6 +327,37 @@
     renderAll();
   }
 
+  function normalizeTrip(raw) {
+    const base = JSON.parse(JSON.stringify(DEFAULT_TRIP));
+    if (!raw || typeof raw !== 'object') return base;
+
+    const merged = {
+      ...base,
+      ...raw,
+      flights: Array.isArray(raw.flights) && raw.flights.length ? raw.flights : base.flights,
+      actions: Array.isArray(raw.actions) ? raw.actions : base.actions,
+      hotels: Array.isArray(raw.hotels) ? raw.hotels : base.hotels,
+      days: Array.isArray(raw.days) && raw.days.length ? raw.days : base.days
+    };
+
+    // Remove legacy flight confirmation action if present from older saved state
+    merged.actions = merged.actions.filter(
+      (a) => !(a && typeof a.text === 'string' && a.text.includes('Confirm exact flight times'))
+    );
+
+    // Strip legacy UNCERTAIN label from Day 1 flight if present from older saved state
+    merged.days.forEach((day) => {
+      if (!Array.isArray(day.items)) return;
+      day.items.forEach((item) => {
+        if (item && typeof item.notes === 'string') {
+          item.notes = item.notes.replace(/\s*·\s*UNCERTAIN/gi, '').replace(/UNCERTAIN\s*·\s*/gi, '');
+        }
+      });
+    });
+
+    return merged;
+  }
+
   function loadInitialTrip() {
     const hash = window.location.hash;
     if (hash && hash.startsWith('#trip=')) {
@@ -314,10 +367,10 @@
         if (decompressed) {
           const parsed = JSON.parse(decompressed);
           if (parsed && Array.isArray(parsed.days)) {
-            if (!Array.isArray(parsed.actions)) parsed.actions = [];
-            tripData = parsed;
+            tripData = normalizeTrip(parsed);
             localStorage.setItem(STORAGE_KEY, JSON.stringify(tripData));
-            document.getElementById('shared-banner').classList.remove('hidden');
+            const banner = document.getElementById('shared-banner');
+            if (banner) banner.classList.remove('hidden');
             history.replaceState(null, '', window.location.pathname + window.location.search);
             return;
           }
@@ -331,9 +384,7 @@
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
       try {
-        const parsed = JSON.parse(saved);
-        if (!Array.isArray(parsed.actions)) parsed.actions = [];
-        tripData = parsed;
+        tripData = normalizeTrip(JSON.parse(saved));
         return;
       } catch (e) {
         console.warn('Corrupted localStorage data, falling back to default.');
@@ -368,10 +419,13 @@
   function renderAll() {
     renderHero();
     renderActions();
+    renderFlights();
     renderHotels();
     renderDayFilter();
     renderDays();
-    lucide.createIcons();
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
   }
 
   function renderHero() {
@@ -390,6 +444,8 @@
 
   function renderActions() {
     const list = document.getElementById('actions-list');
+    if (!list) return;
+
     if (!tripData.actions.length) {
       list.innerHTML = `<div class="empty-state">No pending decisions! Click <strong>Add Action</strong> if anything else comes up to decide.</div>`;
       return;
@@ -432,6 +488,52 @@
       .join('');
   }
 
+  function renderFlights() {
+    const hotelsGrid = document.getElementById('hotels-grid');
+    if (!hotelsGrid) return;
+
+    const hotelsSection = hotelsGrid.closest('section') || hotelsGrid.parentElement;
+    if (!hotelsSection || !hotelsSection.parentElement) return;
+
+    let flightSection = document.getElementById('flights-section');
+    if (!flightSection) {
+      flightSection = document.createElement('section');
+      flightSection.id = 'flights-section';
+      flightSection.className = hotelsSection.className || 'section-card';
+      hotelsSection.parentElement.insertBefore(flightSection, hotelsSection);
+    }
+
+    const flights = Array.isArray(tripData.flights) ? tripData.flights : [];
+    const cardsHtml = flights
+      .map(
+        (f) => `
+      <article class="hotel-card">
+        <div class="hotel-card-top">
+          <div class="hotel-title-wrap">
+            <span class="status-badge confirmed">${esc(f.leg)}</span>
+            <h3 class="hotel-name">${esc(f.flightNo)} · ${esc(f.route)}</h3>
+          </div>
+        </div>
+        <div class="hotel-meta">
+          <div class="hotel-meta-row"><i data-lucide="clock"></i><span>${esc(f.times)}</span></div>
+          ${f.pnr ? `<div class="hotel-meta-row"><i data-lucide="ticket"></i><span>PNR: ${esc(f.pnr)}</span></div>` : ''}
+        </div>
+        ${f.notes ? `<p class="hotel-notes">${esc(f.notes)}</p>` : ''}
+      </article>
+    `
+      )
+      .join('');
+
+    flightSection.innerHTML = `
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Flight Summary</h2>
+        </div>
+      </div>
+      <div class="hotels-grid">${cardsHtml}</div>
+    `;
+  }
+
   function renderHotels() {
     const grid = document.getElementById('hotels-grid');
     const cur = tripData.currency || '£';
@@ -466,7 +568,7 @@
               ? `<div class="hotel-meta-row"><i data-lucide="map-pin"></i><span>${esc(h.address)}</span></div>`
               : ''
           }
-          <div class="hotel-meta-row"><i data-lucide="calendar-check"></i><span>In: ${esc(h.checkIn)} → Out: ${esc(h.checkOut)}</span></div>
+          <div class="hotel-meta-row"><i data-lucide="calendar-check"></i><span>In: ${esc(h.checkIn)} &rarr; Out: ${esc(h.checkOut)}</span></div>
           ${
             h.bookingRef || Number(h.cost) > 0
               ? `<div class="hotel-meta-row"><i data-lucide="ticket"></i><span>${h.bookingRef ? `${esc(h.bookingRef)}` : ''}${h.bookingRef && Number(h.cost) > 0 ? ' · ' : ''}${Number(h.cost) > 0 ? `${esc(cur)}${Number(h.cost).toLocaleString()}` : ''}</span></div>`
@@ -482,6 +584,7 @@
 
   function renderDayFilter() {
     const select = document.getElementById('day-filter');
+    if (!select) return;
     const currentVal = activeDayFilter;
     select.innerHTML = `<option value="all">All Days (${tripData.days.length})</option>`;
     tripData.days.forEach((day, idx) => {
@@ -901,7 +1004,9 @@
   document.getElementById('day-filter').addEventListener('change', (e) => {
     activeDayFilter = e.target.value;
     renderDays();
-    lucide.createIcons();
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
   });
 
   // Share Link (Zero-Backend URL Encoding)
@@ -918,9 +1023,12 @@
     }
   });
 
-  document.getElementById('btn-dismiss-banner').addEventListener('click', () => {
-    document.getElementById('shared-banner').classList.add('hidden');
-  });
+  const dismissBannerBtn = document.getElementById('btn-dismiss-banner');
+  if (dismissBannerBtn) {
+    dismissBannerBtn.addEventListener('click', () => {
+      document.getElementById('shared-banner').classList.add('hidden');
+    });
+  }
 
   // Export JSON
   document.getElementById('btn-export-json').addEventListener('click', () => {
@@ -946,8 +1054,7 @@
         if (!imported || !Array.isArray(imported.days) || !Array.isArray(imported.hotels)) {
           throw new Error('Invalid trip JSON format.');
         }
-        if (!Array.isArray(imported.actions)) imported.actions = [];
-        tripData = imported;
+        tripData = normalizeTrip(imported);
         saveTrip();
         showToast('Trip imported successfully!');
       } catch (err) {
