@@ -2,8 +2,8 @@
   const STORAGE_KEY = 'winter_europe_2027_trip_v1';
 
   const DEFAULT_TRIP = {
-    title: 'Zakopane Ski, Krakow & Budapest',
-    subtitle: 'EMA → Krakow → Zakopane → Krakow → Budapest → EMA',
+    title: 'Europe Winter 2027:Zakopane, Krakow & Budapest',
+    subtitle: 'For Lucas & Paris <3',
     dates: '23 Jan – 29 Jan 2027',
     currency: '£',
     flights: [
